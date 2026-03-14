@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>夢蝶香酥：八大智能挑戰賽</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f0f9ff; }
+        .card { transition: all 0.2s; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .gold-glow { text-shadow: 0 0 10px rgba(255, 215, 0, 0.8); color: #b45309; }
+        @keyframes bounce-slow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .girl-mascot { animation: bounce-slow 3s infinite ease-in-out; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div id="game-container" class="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-amber-100">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-amber-400 to-orange-500 p-6 text-white text-center relative">
+            <h1 class="text-3xl font-bold">🦋 夢蝶香酥：多元智能挑戰</h1>
+            <p class="mt-2 opacity-90 text-sm md:text-base">挑戰 8 大智能題目，贏取美少女姐姐的金幣報酬！</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-100 h-3">
+            <div id="progress" class="bg-amber-400 h-3 transition-all duration-500 rounded-r-full" style="width: 0%"></div>
+        </div>
+
+        <!-- Game Stage -->
+        <div id="stage" class="p-6 md:p-10 min-h-[500px] flex flex-col items-center justify-center">
+            <!-- Start Screen -->
+            <div id="start-screen" class="text-center">
+                <div class="girl-mascot text-8xl mb-6">👧🏻</div>
+                <h2 class="text-2xl font-bold mb-4 text-amber-800">歡迎來到夢蝶烘焙教室！</h2>
+                <p class="text-gray-600 mb-8 max-w-md">
+                    我是美少女姐姐。每個人的題目都不一樣喔！<br>
+                    準備好展示你的智慧，把滿滿的金幣帶回家了嗎？
+                </p>
+                <button onclick="initGame()" class="bg-orange-500 hover:bg-orange-600 text-white px-10 py-4 rounded-full font-bold text-xl shadow-lg transform active:scale-95 transition-all">
+                    領取挑戰券
+                </button>
+            </div>
+        </div>
+
+        <!-- Feedback UI -->
+        <div id="feedback" class="hidden fixed inset-0 bg-blue-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-4 border-white">
+                <div id="feedback-icon" class="text-6xl mb-4"></div>
+                <h3 id="feedback-title" class="text-2xl font-bold mb-2"></h3>
+                <p id="feedback-msg" class="text-gray-600 mb-8"></p>
+                <button id="next-btn" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-bold text-lg shadow-md">
+                    前進下一關
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 題庫設計：每種智能 5 題
+        const questionBank = {
+            "語言智能": [
+                { q: "蝴蝶酥在德國被稱作什麼？", a: ["豬耳朵", "貓頭鷹", "象鼻子", "棕櫚葉"], c: 0, h: "原文是 Schweineohren。" },
+                { q: "「夢蝶香酥」在西方常被形容為什麼植物？", a: ["棕櫚葉", "玫瑰花", "仙人掌", "松樹枝"], c: 0, h: "因外型像 Palm Leaves。" },
+                { q: "蝴蝶酥在漢語中因外形似什麼而得名？", a: ["蜜蜂", "蝴蝶", "蜻蜓", "甲蟲"], c: 1, h: "名稱開頭就是答案。" },
+                { q: "普遍認為蝴蝶酥是在 20 世紀早期由哪國發明的？", a: ["日本", "美國", "法國", "英國"], c: 2, h: "教材提到法國發明論最普遍。" },
+                { q: "教材提到蝴蝶酥的發展基於對哪種中東甜點的改變？", a: ["馬卡龍", "果仁蜜餅", "提拉米蘇", "布丁"], c: 1, h: "關鍵字：Baklava。" }
+            ],
+            "數理邏輯智能": [
+                { q: "原本 6 片酥皮用 100g 糖，若要做 30 片酥皮，糖需要多少？", a: ["200g", "300g", "500g", "1000g"], c: 2, h: "比例是 5 倍喔！" },
+                { q: "如果烘烤需要 15 分鐘，現在有 3 盤要接力烘烤，總共需要多久？", a: ["15分鐘", "30分鐘", "45分鐘", "60分鐘"], c: 2, h: "15 乘以 3。" },
+                { q: "酥皮每對折一次層數會加倍，對折兩次會變成幾層？", a: ["2層", "4層", "8層", "16層"], c: 1, h: "2 的 2 次方。" },
+                { q: "教材中準備材料的第一項是什麼？", a: ["烤箱", "糖粉", "冷凍酥皮 5-6 片", "備用湯匙"], c: 2, h: "這是最主體的材料。" },
+                { q: "若將酥皮切成每段 2 公分，一條 20 公分的酥皮可切幾塊？", a: ["5塊", "10塊", "15塊", "20塊"], c: 1, h: "20 除以 2。" }
+            ],
+            "空間智能": [
+                { q: "製作基本款時，對折的次數是多少？", a: ["1次", "2次", "3次", "4次"], c: 1, h: "教材描述：先撒糖粉，再對折兩次。" },
+                { q: "蝴蝶酥在西方又被稱作什麼「配件」？", a: ["手錶", "眼鏡", "帽子", "皮帶"], c: 1, h: "因為形狀像兩個圓圈連接。" },
+                { q: "撒糖粉的動作是在對折的什麼時候進行？", a: ["對折前", "對折後", "前後都要", "不需要撒"], c: 2, h: "教材：先撒糖粉，對折兩次後再撒一次。" },
+                { q: "蝴蝶酥在西方被形容像哪種動物的耳朵？", a: ["兔子", "大象", "貓咪", "狗狗"], c: 1, h: "Elephant Ears 是它的別名。" },
+                { q: "將長方形酥皮對折後，它會變成什麼形狀？", a: ["更長的長方形", "圓形", "三角形", "梯形"], c: 0, h: "長方形沿長邊對折依然是長方形。" }
+            ],
+            "肢體動覺智能": [
+                { q: "操作冷凍酥皮前，最重要的預備動作是？", a: ["用力敲碎", "直接放入烤箱", "需解凍", "用水沖洗"], c: 2, h: "冷凍皮太脆，必須退冰。" },
+                { q: "切酥皮時應該使用什麼工具？", a: ["湯匙", "刀子", "剪刀", "手撕"], c: 1, h: "切段需要利刃。" },
+                { q: "在酥皮上撒糖粉時，最適合的手感是？", a: ["整罐倒下去", "均勻薄撒", "堆成小山", "只撒中間"], c: 1, h: "這樣口感才均勻。" },
+                { q: "若要確保酥皮黏合，操作時可以輕輕地做什麼動作？", a: ["按壓", "吹氣", "旋轉", "跳舞"], c: 0, h: "適度的按壓能幫助定型。" },
+                { q: "將蝴蝶酥放入烤盤時，要注意什麼？", a: ["疊在一起", "間隔排開", "垂直立起來", "隨便亂放"], c: 1, h: "烤後會膨脹，需要空間。" }
+            ],
+            "音樂智能": [
+                { q: "蝴蝶酥咬下去的聲音最接近哪種節奏？", a: ["長而慢的圓舞曲", "短促清脆的切分音", "沉悶的重金屬", "無聲的休止符"], c: 1, h: "脆度等於快節奏。" },
+                { q: "烤箱運作時持續的聲音是什麼？", a: ["滴答滴答", "呼呼的熱風聲", "大聲唱歌", "拍手聲"], c: 1, h: "烤箱風扇的運作聲。" },
+                { q: "完成的提示音通常是什麼？", a: ["喵喵叫", "叮一聲", "打雷聲", "警報聲"], c: 1, h: "一般定時器都是叮一聲。" },
+                { q: "製作時的心情節奏應該是？", a: ["急促忙亂", "穩定而有規律", "停停走走", "憤怒狂暴"], c: 1, h: "穩定的節奏才能做出漂亮的形狀。" },
+                { q: "哪種環境聲音最適合享受蝴蝶酥下午茶？", a: ["工地施工聲", "輕柔悠揚的鋼琴曲", "飛機起飛聲", "鞭炮聲"], c: 1, h: "優雅的甜點配優雅的樂音。" }
+            ],
+            "人際智能": [
+                { q: "若要教同學做蝴蝶酥，第一步應先說明什麼？", a: ["洗手與材料準備", "直接吃成品", "烤箱品牌", "糖的化學式"], c: 0, h: "安全與衛生最重要。" },
+                { q: "蝴蝶酥流行於哪些族群之間？", a: ["只有法國人", "歐洲多國與猶太人", "只有亞洲人", "外星人"], c: 1, h: "教材第一段列出多個國家與民族。" },
+                { q: "與朋友分享蝴蝶酥時，什麼樣的包裝最貼心？", a: ["塑膠袋隨便裝", "保持乾燥防潮的盒子", "裝滿水的罐子", "不用包裝"], c: 1, h: "蝴蝶酥怕濕，要防潮。" },
+                { q: "當同學做失敗了，你應該怎麼說？", a: ["哈哈你真笨", "沒關係，我們檢查哪邊沒解凍", "放棄吧", "不關我的事"], c: 1, h: "正向鼓勵與共同解惑。" },
+                { q: "這款甜點起源於哪個地區？", a: ["亞洲", "美洲", "歐洲", "非洲"], c: 2, h: "德國、西班牙、法國都在歐洲。" }
+            ],
+            "內省智能": [
+                { q: "如果烤出來太乾太焦，我下次應該調整什麼？", a: ["加更多糖", "縮短烘烤時間", "換個盤子", "不洗手"], c: 1, h: "溫度或時間是關鍵。" },
+                { q: "我覺得這堂課最難的部分在哪？", a: ["吃掉它", "控制摺疊的對稱感", "買酥皮", "看圖畫"], c: 1, h: "摺疊影響美觀，是工藝核心。" },
+                { q: "製作前我是否確認過酥皮已經解凍？", a: ["不需要確認", "一定要確認", "沒關係斷掉就好", "忘記了"], c: 1, h: "這是操作成功的第一步。" },
+                { q: "撒糖粉時如果撒不均勻，可能是因為？", a: ["糖粉壞了", "手部動作不夠平穩", "天氣不好", "桌子太歪"], c: 1, h: "反思自己的手感控制。" },
+                { q: "完成作品後，我感受到最大的收穫是？", a: ["長胖了", "體驗親手做的成就感", "浪費時間", "沒感覺"], c: 1, h: "烘焙的樂趣在於過程。" }
+            ],
+            "自然探索智能": [
+                { q: "糖粉在加熱後會產生什麼變化？", a: ["變成冰塊", "熔化變色成焦糖", "消失不見", "變成石頭"], c: 1, h: "這是一種化學性質的變化。" },
+                { q: "酥皮層層分明的原理是？", a: ["膠水黏合", "油脂與麵皮受熱分離", "裡面有彈簧", "風吹出來的"], c: 1, h: "奶油受熱後產生的蒸氣會撐開層次。" },
+                { q: "「夢蝶香酥」最適合在哪種天氣保存？", a: ["潮濕陰雨", "乾燥通風", "高溫曝曬", "颱風天"], c: 1, h: "糖和酥皮都最怕濕氣。" },
+                { q: "蝴蝶酥展開的樣子像昆蟲的什麼構造？", a: ["觸角", "翅膀", "腳", "肚子"], c: 1, h: "展開就像蝴蝶展翅。" },
+                { q: "除了蝴蝶，你覺得它的外觀還像大自然中的什麼？", a: ["棕櫚葉", "雲朵", "河流", "閃電"], c: 0, h: "Palm Leaves 也是它的英文名。" }
+            ]
+        };
+
+        let currentQuizSet = [];
+        let currentIdx = 0;
+        let score = 0;
+
+        function initGame() {
+            currentIdx = 0;
+            score = 0;
+            currentQuizSet = [];
+            
+            // 從 8 種智能中各選 1 題
+            for (let type in questionBank) {
+                const randomIdx = Math.floor(Math.random() * questionBank[type].length);
+                const qData = questionBank[type][randomIdx];
+                currentQuizSet.push({
+                    type: type,
+                    ...qData
+                });
+            }
+            
+            // 打亂關卡順序增加變化
+            currentQuizSet.sort(() => Math.random() - 0.5);
+            
+            renderStage();
+        }
+
+        function renderStage() {
+            const data = currentQuizSet[currentIdx];
+            const progress = (currentIdx / currentQuizSet.length) * 100;
+            document.getElementById('progress').style.width = `${progress}%`;
+
+            const stageHtml = `
+                <div class="w-full max-w-2xl animate-in fade-in duration-500">
+                    <div class="flex items-center justify-between mb-8">
+                        <span class="bg-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-sm font-bold shadow-sm border border-blue-200">${data.type}挑戰</span>
+                        <span class="text-gray-400 font-medium">關卡 ${currentIdx + 1} / 8</span>
+                    </div>
+                    <h2 class="text-2xl md:text-3xl font-bold mb-6 text-gray-800 leading-tight">${data.q}</h2>
+                    <div class="grid grid-cols-1 gap-4">
+                        ${data.a.map((opt, i) => `
+                            <button onclick="checkAnswer(${i})" class="card group w-full text-left p-5 border-2 border-gray-100 rounded-2xl hover:border-orange-300 hover:bg-orange-50 active:bg-orange-100 transition-all flex items-center">
+                                <span class="flex-shrink-0 w-10 h-10 bg-gray-100 group-hover:bg-orange-200 rounded-full flex items-center justify-center mr-4 font-bold text-gray-500 group-hover:text-orange-700 transition-colors">${String.fromCharCode(65 + i)}</span>
+                                <span class="text-lg text-gray-700 font-medium">${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            document.getElementById('stage').innerHTML = stageHtml;
+        }
+
+        function checkAnswer(i) {
+            const data = currentQuizSet[currentIdx];
+            const isCorrect = i === data.c;
+            
+            const feedback = document.getElementById('feedback');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const msg = document.getElementById('feedback-msg');
+            const nextBtn = document.getElementById('next-btn');
+
+            if (isCorrect) {
+                score++;
+                icon.innerText = "✨";
+                title.innerText = "答對了！";
+                title.className = "text-2xl font-bold mb-2 text-green-600";
+                msg.innerText = "美少女姐姐對你的表現印象深刻！";
+            } else {
+                icon.innerText = "🧐";
+                title.innerText = "差一點點...";
+                title.className = "text-2xl font-bold mb-2 text-amber-600";
+                msg.innerText = data.h;
+            }
+
+            nextBtn.innerText = currentIdx === 7 ? "結算獎勵" : "下一關";
+            nextBtn.onclick = () => {
+                feedback.classList.add('hidden');
+                if (currentIdx < 7) {
+                    currentIdx++;
+                    renderStage();
+                } else {
+                    showFinalResult();
+                }
+            };
+            feedback.classList.remove('hidden');
+        }
+
+        function showFinalResult() {
+            document.getElementById('progress').style.width = `100%`;
+            
+            // 金幣邏輯：基礎金幣 (答對數*10) + 隨機值 (1~20)
+            // 答對越高，隨機範圍也稍微提高
+            const baseGold = score * 10;
+            const randomBonus = Math.floor(Math.random() * 20) + 1;
+            const totalGold = baseGold + randomBonus;
+
+            let titleName = "";
+            let girlExpression = "👧🏻";
+            if (score === 8) { titleName = "✨ 夢蝶傳奇大師 ✨"; girlExpression = "🤩"; }
+            else if (score >= 6) { titleName = "🥇 烘焙高級技師"; girlExpression = "😊"; }
+            else if (score >= 4) { titleName = "🥈 熱血烘焙學徒"; girlExpression = "🙂"; }
+            else { titleName = "🥉 夢蝶觀察員"; girlExpression = "😅"; }
+
+            document.getElementById('stage').innerHTML = `
+                <div class="text-center animate-in zoom-in duration-700">
+                    <div class="text-8xl mb-4 girl-mascot">${girlExpression}</div>
+                    <h2 class="text-4xl font-black mb-2 gold-glow">${titleName}</h2>
+                    <p class="text-gray-600 mb-8 font-medium">答對題數：${score} / 8</p>
+                    
+                    <div class="bg-amber-50 border-2 border-amber-200 p-8 rounded-3xl inline-block mb-10 shadow-inner">
+                        <p class="text-amber-800 font-bold text-lg mb-2">美少女姐姐給你的報酬</p>
+                        <div class="flex items-center justify-center gap-2">
+                            <span class="text-5xl">💰</span>
+                            <span class="text-6xl font-black text-orange-600 animate-pulse">${totalGold}</span>
+                            <span class="text-2xl font-bold text-orange-800">金幣</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-md mx-auto mb-10 text-left">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center">
+                            <span class="text-2xl mr-3">🍰</span>
+                            <span class="text-sm font-bold text-gray-700">解鎖配方：夢蝶香酥</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center">
+                            <span class="text-2xl mr-3">🧧</span>
+                            <span class="text-sm font-bold text-gray-700">美少女姐姐的認可</span>
+                        </div>
+                    </div>
+
+                    <button onclick="initGame()" class="bg-orange-500 hover:bg-orange-600 text-white px-12 py-4 rounded-full font-bold text-xl shadow-xl transform active:scale-95 transition-all">
+                        再挑戰一次
+                    </button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
